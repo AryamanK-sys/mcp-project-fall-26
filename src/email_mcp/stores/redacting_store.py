@@ -18,7 +18,7 @@ import re
 EMAIL_ADDRESS = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 # A North American phone number: 713-853-6161, 713.853.6161 or
 # (713) 853-6161.
-PHONE_NUMBER = re.compile(r"\(?\b\d{3}\)?[-. ]?\d{3}[-.]\d{4}\b")
+PHONE_NUMBER = re.compile(r"\(?\b\d{3}\)?[-. /]?\d{3}[-. /]\d{4}\b")
 
 
 def redact(text):
