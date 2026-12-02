@@ -21,6 +21,7 @@ class RedactTests(unittest.TestCase):
             ("Write to jeff.skilling@enron.com today.", "Write to [email] today."),
             ("Call 713-853-6161.", "Call [phone]."),
             ("Call 713.853.6161 or (713) 853-6161.", "Call [phone] or [phone]."),
+            ("Call 713 853 6161 or 713/853-6161.", "Call [phone] or [phone]."),
             ("From a.b@x.com, cell 281-555-0199", "From [email], cell [phone]"),
         ]:
             with self.subTest(text=text):
