@@ -67,4 +67,7 @@ class RedactingStore:
         copy_email = dict(email)
         copy_email["subject"] = redact(copy_email["subject"])
         copy_email["body"] = redact(copy_email["body"])
+        copy_email["sender"] = redact(copy_email["sender"])
+        copy_email["to"] = [redact(address) for address in copy_email["to"]]
+        copy_email["cc"] = [redact(address) for address in copy_email["cc"]]
         return copy_email
