@@ -77,6 +77,93 @@ def main():
         # Hint 3: call only names in known_tool_names through
         #         mcp_client.call_tool, return errors as results Gemini can read,
         #         and stop after at most five tool rounds.
-        raise NotImplementedError("TODO 7: fill in the agent loop in agent.py")
+        while True:
+            # Step 1: read a question.
+            try:
+                question = input("You: ").strip()
+            except (EOFError, KeyboardInterrupt):
+                break
+
+            if question == "/exit":
+                break
+            if not question:
+                continue
+
+            chat_history.append({
+                "role": "user",
+                "parts": [{"text": question}],
+            })
+
+            tool_rounds = 0
+
+            while True:
+                # Step 2: ask Gemini what should happen next.
+                response = client.models.generate_content(
+                    model=MODEL,
+                    contents=chat_history,
+                    config={
+                        "system_instruction": SYSTEM_INSTRUCTION,
+                        "tools": gemini_tools,
+                        "automatic_function_calling": {"disable": True},
+                    },
+                )
+
+                if not response.candidates:
+                    print("Gemini returned no response. Try again.")
+                    break
+
+                content = response.candidates[0].content
+                if content is None:
+                    print("Gemini returned no response. Try again.")
+                    break
+
+                # Step 3: find any requested tool calls.
+                calls = [
+                    part.function_call
+                    for part in (content.parts or [])
+                    if part.function_call is not None
+                ]
+
+                if not calls:
+                    chat_history.append(content)
+                    print(f"Assistant: {response.text or ''}")
+                    break
+
+                if tool_rounds >= 5:
+                    print("Tool round limit reached. Try another question.")
+                    break
+
+                # Preserve Gemini's original content and call metadata.
+                chat_history.append(content)
+                function_responses = []
+
+                # Step 4: handle every call in this response.
+                for call in calls:
+                    if call.name not in known_tool_names:
+                        result = {"error": f"Unknown tool: {call.name}"}
+                    else:
+                        try:
+                            result = mcp_client.call_tool(
+                                server_url,
+                                call.name,
+                                dict(call.args or {}),
+                            )
+                        except Exception as error:
+                            result = {"error": str(error)}
+
+                    function_responses.append({
+                        "function_response": {
+                            "name": call.name,
+                            "response": result,
+                            "id": call.id,
+                        },
+                    })
+
+                # Step 5: give the results back to Gemini.
+                chat_history.append({
+                    "role": "user",
+                    "parts": function_responses,
+                })
+                tool_rounds += 1
     finally:
         client.close()
