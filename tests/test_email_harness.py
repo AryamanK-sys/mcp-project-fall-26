@@ -5,7 +5,7 @@ import io
 import os
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from email_harness import agent, mcp_client
 from email_harness.helpers import async_helpers
@@ -174,7 +174,10 @@ def call_mcp_client(function, async_function, arguments, async_arguments, result
     operation = object()
     with (
         patch.object(
-            async_helpers, async_function, return_value=operation
+            async_helpers,
+            async_function,
+            new_callable=Mock,
+            return_value=operation,
         ) as async_call,
         patch.object(async_helpers, "run_async", return_value=result) as run_async,
     ):
