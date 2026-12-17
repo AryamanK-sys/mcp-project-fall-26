@@ -66,7 +66,20 @@ def read_resource(server_url, resource_uri):
     # Hint 2: result.contents can contain multiple blocks. Join their text;
     #         implement this text-extraction logic yourself.
     # Hint 3: raise ValueError if the resource has no text to return.
-    raise NotImplementedError("TODO 9 (optional): fill in read_resource in mcp_client.py")
+    result = async_helpers.run_async(
+        async_helpers.async_read_resource(server_url, resource_uri)
+    )
+
+    text_parts = []
+    for block in result.contents:
+        text = getattr(block, "text", None)
+        if text:
+            text_parts.append(text)
+
+    if not text_parts:
+        raise ValueError("Resource did not return text.")
+
+    return "\n".join(text_parts)
 
 
 def get_prompt(server_url, prompt_name, arguments=None):
@@ -77,4 +90,22 @@ def get_prompt(server_url, prompt_name, arguments=None):
     # Hint 2: collect the text from each message in result.messages and join
     #         the parts with a blank line.
     # Hint 3: raise ValueError if the prompt has no text messages.
-    raise NotImplementedError("TODO 9 (optional): fill in get_prompt in mcp_client.py")
+    if arguments is None:
+        arguments = {}
+
+    result = async_helpers.run_async(
+        async_helpers.async_get_prompt(
+            server_url, prompt_name, arguments
+        )
+    )
+
+    text_parts = []
+    for message in result.messages:
+        text = getattr(message.content, "text", None)
+        if text:
+            text_parts.append(text)
+
+    if not text_parts:
+        raise ValueError("Prompt did not return text.")
+
+    return "\n\n".join(text_parts)
